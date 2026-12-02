@@ -1,3 +1,2 @@
-pandas
-requests
-Pillow
+# Python 3.12 (se configura en process_settings.python_version o en el runtime del VirtualEnvironment)
+prenomics-tools==0.1.48a1
