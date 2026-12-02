@@ -1,3 +1,4 @@
+import json
 from datetime import datetime, timezone
 from html import escape
 
@@ -27,7 +28,10 @@ def main(context: ExecutorContext, umbral=100):
         f"<tr><td>{campo}</td><td>{escape(str(getattr(context, campo)))}</td></tr>"
         for campo in CAMPOS_CONTEXT
     )
-    claves_detalles = ", ".join(escape(str(clave)) for clave in detalles) or "(vacío)"
+    detalles_json = json.dumps(detalles, indent=2, ensure_ascii=False, default=str)
+    filas_context += (
+        f"<tr><td>execution_details</td><td><pre>{escape(detalles_json)}</pre></td></tr>"
+    )
 
     fecha = datetime.now(timezone.utc).strftime("%d/%m/%Y")
     for persona in destinatarios:
@@ -47,7 +51,6 @@ def main(context: ExecutorContext, umbral=100):
                 "</ul>"
                 "<p>Parámetros de context:</p>"
                 f"<table border='1' cellpadding='4'>{filas_context}</table>"
-                f"<p>Claves de execution_details: {claves_detalles}</p>"
                 "<p>Un saludo.</p>"
             ),
         )
