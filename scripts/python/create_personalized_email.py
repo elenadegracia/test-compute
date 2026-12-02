@@ -1,14 +1,33 @@
 from datetime import datetime, timezone
 from html import escape
 
+from prenomics_tools import ExecutorContext
 
-def main(context, umbral=100):
+# Se usan si execution_details no trae "destinatarios".
+# Deben ser usuarios activos de la compañía que ejecuta el algoritmo.
+DESTINATARIOS_POR_DEFECTO = (
+    {"email": "elena.degracia@prenomics.com", "nombre": "Elena"},
+)
+
+CAMPOS_CONTEXT = (
+    "company_id", "schema_name", "process_id", "process_algorithm_id", "algorithm_id",
+    "process_log_id", "algorithm_log_id", "task_id", "mode", "origin_instance_id", "started_at",
+)
+
+
+def main(context: ExecutorContext, umbral=100):
     detalles = context.execution_details or {}
-    destinatarios = detalles.get("destinatarios") or ()
+    destinatarios = detalles.get("destinatarios") or DESTINATARIOS_POR_DEFECTO
     titulo = detalles.get("titulo", "Informe Compute")
 
     # --- Aquí iría el cálculo real del algoritmo ---
     resultado = {"filas_procesadas": 1234, "alertas": 3, "umbral": umbral}
+
+    filas_context = "".join(
+        f"<tr><td>{campo}</td><td>{escape(str(getattr(context, campo)))}</td></tr>"
+        for campo in CAMPOS_CONTEXT
+    )
+    claves_detalles = ", ".join(escape(str(clave)) for clave in detalles) or "(vacío)"
 
     fecha = datetime.now(timezone.utc).strftime("%d/%m/%Y")
     for persona in destinatarios:
@@ -25,7 +44,11 @@ def main(context, umbral=100):
                 "<ul>"
                 f"<li>Filas procesadas: {resultado['filas_procesadas']}</li>"
                 f"<li>Alertas por encima de {umbral}: {resultado['alertas']}</li>"
-                "</ul><p>Un saludo.</p>"
+                "</ul>"
+                "<p>Parámetros de context:</p>"
+                f"<table border='1' cellpadding='4'>{filas_context}</table>"
+                f"<p>Claves de execution_details: {claves_detalles}</p>"
+                "<p>Un saludo.</p>"
             ),
         )
     return 0   # éxito → se envían los emails
